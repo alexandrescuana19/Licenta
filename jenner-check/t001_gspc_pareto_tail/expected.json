@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-08T18:10:38.021744Z",
+  "_captured_run_id": "r_aa04c21855ad41c9b8ac4634cc443506",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.PARMS has 1 observations and 7 variables.",
+    "NOTE: PROC REG data=WORK.PARETO",
+    "NOTE: The data set WORK.PARETO has 10 observations and 20 variables.",
+    "NOTE: The data set WORK.PARMS has 1 observations and 3 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_gspc_pareto_tail",
+  "source_file": "VIX-Program 2.sas",
+  "source_blob_sha": "e85c9a7824d6a29b7ed73c60d2a452f82f321ba0",
+  "source_commit": "44d372e8e23fd54eabb76d429675869fbb7fd757",
+  "notes": "Pareto tail fit on S&P 500 log returns (PROC UNIVARIATE, PROC REG, PROC SGPLOT). The PROC IMPORT of the local CSV is replaced by an inline datalines block with the first 100 rows (Date, Close) of ^GSPC (2).csv; the rest of the script is unchanged."
+}
