@@ -1,0 +1,251 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          *2;
+4
+5          *Se importa datele dintr-un fisier de tip csv;
+6
+7          /* Inline sample of "^GSPC (2).csv" (Date, Close) replaces the PROC IMPORT of the local file. */
+8          data date;
+9          infile datalines;
+10         input Date :yymmdd10. Close;
+11         format Date yymmdd10.;
+12         datalines;
+113        ;
+114        run;
+NOTE: DATA WORK.DATE
+
+NOTE: Processing inline DATALINES (100 lines)
+
+NOTE: The data set WORK.DATE has 100 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+115
+116        *Calculam randamentele în forma logaritmica;
+117
+118        proc sort data=date;by date;
+119        data date;set date;
+NOTE: PROC SORT data=WORK.DATE
+
+NOTE: There were 100 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 100 observations and 2 variables.
+NOTE: PROC SORT statement used.
+120        logprice=log (close);
+121        logreturn=logprice-lag (logprice);
+122        run;
+NOTE: DATA WORK.DATE
+
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 121:19
+
+NOTE: There were 100 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 100 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+123
+124        *Se afi?eaza indicatorii distributiei ?i histograma randamentelor;
+125        proc univariate data=date;
+126        var logreturn;
+127        histogram;
+128        run;
+NOTE: PROC UNIVARIATE
+129        quit;
+130
+131        data date_negativ;set date;
+132        if logreturn<0;
+133        x=-logreturn;
+134
+135        proc univariate data=date_negativ;
+NOTE: DATA WORK.DATE_NEGATIV
+
+NOTE: A missing value is less than every number, so comparisons were true for missing
+      values. To leave them out, write "not missing(x) and" before the comparison.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 132:13
+
+NOTE: There were 100 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE_NEGATIV has 49 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+136        var x;
+137        histogram;
+138        run;
+NOTE: PROC UNIVARIATE
+139
+140
+141
+142        proc means data=date noprint;
+143        output out=medii p10(logreturn) =q10 n(logreturn) =n mean(logreturn)=mu std(logreturn)=std;
+144        run;
+NOTE: PROC MEANS
+NOTE: The data set WORK.MEDII has 1 observations and 6 variables.
+NOTE: PROC MEANS statement used.
+145
+146        data date; if _n_=1 then set medii;set date;
+147        run;
+NOTE: DATA WORK.DATE
+
+
+NOTE: There were 100 observations read from the data set WORK.DATE.
+NOTE: There were 1 observations read from the data set WORK.MEDII.
+NOTE: The data set WORK.DATE has 100 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+148
+149        *Estimam func?ia de reparti?ie empirica;
+150        proc sort data=date;by logreturn;
+151        data date;set date;
+NOTE: PROC SORT data=WORK.DATE
+
+NOTE: There were 100 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 100 observations and 10 variables.
+NOTE: PROC SORT statement used.
+152        if logreturn ne . then p=1/n;
+153        run;
+NOTE: DATA WORK.DATE
+
+
+NOTE: There were 100 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 100 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+154
+155        data date;set date;
+156        f_rep+p;
+157        run;
+NOTE: DATA WORK.DATE
+
+
+NOTE: There were 100 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.DATE has 100 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+158
+159        *Se afiseaza graficul functiei de repartitie empirice (EDF);
+160        proc sgplot data=date;
+161        series y=f_rep x=logreturn;
+162        run;
+NOTE: PROC SGPLOT data=WORK.DATE
+
+NOTE: Listing image output written to ./ods_output/sgplot.svg.
+163        quit;
+164
+165        *Selectam doar coada stinga a distributiei,
+166        cele mai mici 10% dintre valori ?i estimam parametrii distribu?iei Pareto;
+167
+168        data pareto;set date;
+169        if logreturn<q10;
+170
+171
+172        data pareto;set pareto;
+NOTE: DATA WORK.PARETO
+
+NOTE: A missing value is less than every number, so comparisons were true for missing
+      values. To leave them out, write "not missing(x) and" before the comparison.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 169:13
+
+NOTE: There were 100 observations read from the data set WORK.DATE.
+NOTE: The data set WORK.PARETO has 10 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+173        x=abs(logreturn);
+174        ln_x=log(x);
+175        ff_rep=1-f_rep;
+176        ln_f_rep=log(f_rep);
+177        run;
+NOTE: DATA WORK.PARETO
+
+NOTE: Invalid argument to function LOG(0) at line 176 column 10.
+_TYPE_=0 _FREQ_=100 q10=-0.006871029 n=99 mu=0.000200137 std=0.007589678 Date=2016-06-01 Close=2099.330078
+logprice=7.6493735623 logreturn=. p=. f_rep=0 x=. ln_x=. ff_rep=1 ln_f_rep=. _ERROR_=1 _N_=1
+NOTE: Mathematical operations could not be performed at the following
+      places. The results of the operations have been set to missing
+      values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 176:10
+
+NOTE: There were 10 observations read from the data set WORK.PARETO.
+NOTE: The data set WORK.PARETO has 10 observations and 16 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+178        proc reg data=pareto outest=parms;
+179        model ln_f_rep=ln_x;
+180        run;
+181        quit;
+NOTE: PROC REG data=WORK.PARETO
+
+NOTE: The data set WORK.PARMS has 1 observations and 7 variables.
+182        *In datasetul ‘parms’ se afla valorile estimate pentru alfa si C;
+183
+184        data parms (keep=c alpha);set parms;
+185        alpha=-ln_x;
+186        c=exp(intercept/alpha);
+187        run;
+NOTE: DATA WORK.PARMS
+
+
+NOTE: There were 1 observations read from the data set WORK.PARMS.
+NOTE: The data set WORK.PARMS has 1 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+188
+189
+190        data pareto; if _n_=1 then set parms; set pareto;
+191        run;
+NOTE: DATA WORK.PARETO
+
+
+NOTE: There were 10 observations read from the data set WORK.PARETO.
+NOTE: There were 1 observations read from the data set WORK.PARMS.
+NOTE: The data set WORK.PARETO has 10 observations and 18 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+192
+193        data pareto;set pareto;
+194        f_rep_pareto=(c/x)**alpha;
+195        f_rep_normal=1-cdf('normal',x,mu,std);
+196        run;
+NOTE: DATA WORK.PARETO
+
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 194:16   1 at 194:19   1 at 195:15
+
+NOTE: There were 10 observations read from the data set WORK.PARETO.
+NOTE: The data set WORK.PARETO has 10 observations and 20 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+197
+198        proc sgplot data=pareto;
+199        series x=x y=f_rep;
+200        series x=x y=f_rep_pareto;
+201        series x=x y=f_rep_normal;
+202        run;
+NOTE: PROC SGPLOT data=WORK.PARETO
+
+NOTE: Listing image output written to ./ods_output/sgplot1.svg.
+203
+204        data parms; set parms;
+205        prob=((c/abs(0.05))**alpha);
+206        run;
+NOTE: DATA WORK.PARMS
+
+
+NOTE: There were 1 observations read from the data set WORK.PARMS.
+NOTE: The data set WORK.PARMS has 1 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
